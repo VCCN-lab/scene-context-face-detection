@@ -94,6 +94,19 @@ def break_marker(ax, stub=None, y=0.03, d=0.018):
                   transform=stub.transAxes, **kw)
 
 
+def log_axes_break(ax, at=0.03, d=0.015):
+    """Two short diagonals on both spines, near the origin, of a log-log plot.
+
+    A logarithmic axis cannot reach zero, so where the journal requires axes to
+    start at zero or to show a discontinuity, Figure 1d/e marks the omitted
+    range with a break on each axis.
+    """
+    kw = dict(color="k", clip_on=False, lw=1.5, transform=ax.transAxes)
+    for off in (0, 2.2 * d):
+        ax.plot((-d, +d), (at + off - d, at + off + d), **kw)   # y-axis
+        ax.plot((at + off - d, at + off + d), (-d, +d), **kw)   # x-axis
+
+
 def significance(p):
     """Asterisk label for p-value `p`: ***, **, * or n.s."""
     return "***" if p < .001 else "**" if p < .01 else "*" if p < .05 else "n.s."

@@ -143,7 +143,7 @@ vectors would turn this into a quantile-quantile plot and break the pairing.""")
 
 
 panel_latency("facedetection", "fig1b_latency_face_detection.png",
-              step=20, resume=170, ylim=300)'''),
+              step=20, resume=170, ylim=370)'''),
     code('panel_latency("movingwindow", "fig1c_latency_moving_window.png", step=1000)'),
     md("""## d, e — per-image latency, preview against no preview
 
@@ -191,6 +191,8 @@ benchmark are both reported, so the compression is not read off an artefact.""")
     ax.set_xticks(minor, minor=True); ax.set_yticks(minor, minor=True)
     ax.set_xticklabels([], minor=True); ax.set_yticklabels([], minor=True)
     ax.tick_params(labelsize=P.FONT - 12)
+    # log axes cannot start at zero: mark the discontinuity on both axes
+    P.log_axes_break(ax)
     ax.set_xlabel("No-preview latency (ms, log scale)", fontsize=P.FONT - 8)
     ax.set_ylabel("Preview latency (ms, log scale)", fontsize=P.FONT - 8)
     P.title(ax, cfg.TASK_LABEL[task], fontsize=P.FONT - 6, pad=12)
@@ -219,6 +221,63 @@ panel_scatter("facedetection", "fig1d_scatter_face_detection.png",
          '              ticks=[500, 1000, 2000, 5000], lim=(400, 6000),\n'
          '              minor=[400, 600, 700, 800, 900, 3000, 4000, 6000])'),
 ]
+
+# --------------------------------------------------------------- Figure 2
+FIG2 = [
+    md("""# Figure 2e — Correlations between the stimulus features
+
+Spearman correlation between every pair of the ten image predictors, over all
+120 scenes. Panels a-d of Figure 2 are schematic illustrations of the features
+and are not generated from data.
+
+The correlations are computed by `feature_correlations()` in
+`run_statistics_tables.py`, the same function that writes Supplementary Table 1,
+so the matrix and the table cannot disagree. That table is also the source
+data of this panel: data/derivatives/tables/feature_correlations.tsv holds the
+plotted correlation of every pair, with its 95% CI and p value."""),
+    code(SETUP),
+    code('''import run_statistics_tables as T
+
+corr = T.feature_correlations()
+
+# Order of the original panel: the untrained network before SceneFaceDet.
+order = [cfg.FEATURE_LABELS[k] for k in (0, 1, 2, 3, 4, 5, 6, 7, 9, 8)]
+idx = {f: k for k, f in enumerate(order)}
+n = len(order)
+M = np.full((n, n), np.nan)
+for _, row in corr.iterrows():
+    i, j = idx[row["feature_1"]], idx[row["feature_2"]]
+    M[max(i, j), min(i, j)] = row["spearman_r"]
+
+# Lower triangle only, without the diagonal: rows 2..n, columns 1..n-1.
+M = M[1:, :-1]
+fig, ax = plt.subplots(figsize=(13, 11))
+im = ax.imshow(M, cmap="Greys", vmin=-1, vmax=1)
+for i in range(n - 1):
+    for j in range(i + 1):
+        v = M[i, j]
+        ax.text(j, i, f"{v:.2f}".replace("-", "\\u2212"), ha="center", va="center",
+                fontsize=P.FONT - 12, color="white" if v > .3 else "black")
+ax.set_xticks(range(n - 1))
+ax.set_xticklabels(order[:-1], rotation=45, ha="right", rotation_mode="anchor",
+                   fontsize=P.FONT - 6)
+ax.set_yticks(range(n - 1))
+ax.set_yticklabels(order[1:], fontsize=P.FONT - 6)
+for side in ("top", "right", "bottom", "left"):
+    ax.spines[side].set_visible(False)
+ax.tick_params(length=0)
+cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03, ticks=[-1, -.5, 0, .5, 1])
+cb.ax.set_yticklabels(["\\u22121", "\\u22120.5", "0", "0.5", "1"])
+cb.ax.tick_params(labelsize=P.FONT - 8)
+cb.set_label("Spearman\\u2019s $r$", fontsize=P.FONT - 4)
+# Source data: tables/feature_correlations.tsv (Supplementary Table 1).
+P.save(fig, "fig2e_feature_correlations.png")
+plt.show()
+
+print(f"n = {corr['n_images'].iloc[0]} images, {len(corr)} pairs")
+print(corr.round(3).to_string(index=False))'''),
+]
+
 
 # --------------------------------------------------------------- Figure 3
 FIG3 = [
@@ -947,6 +1006,7 @@ def main():
     """Write every figure notebook to the notebooks directory."""
     OUT.mkdir(parents=True, exist_ok=True)
     for name, cells in (("figure1_behaviour.ipynb", FIG1),
+                        ("figure2_features.ipynb", FIG2),
                         ("figure3_encoding.ipynb", FIG3),
                         ("supplementary_behaviour.ipynb", SUPP_BEHAVIOUR),
                         ("supplementary_encoding.ipynb", SUPP_ENCODING),
