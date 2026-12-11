@@ -188,10 +188,16 @@ def test_figure3_source_data_match_cache(panel, task, kind):
         assert np.allclose(src[f"{c}_p"], res[f"p_{kind}_{c}"][ok], rtol=1e-5)
 
 
+# Panels whose source data is a released table rather than a file in
+# source_data/: Fig. 2e plots exactly Supplementary Table 1.
+SOURCE_ELSEWHERE = {"fig2e_feature_correlations": TABLES / "feature_correlations.tsv"}
+
+
 def test_source_data_complete():
     """Every figure has a PNG, a PDF and a source-data TSV."""
     figs = {p.stem for p in cfg.FIGURES.glob("*.png")}
-    assert figs == {p.stem for p in SOURCE.glob("*.tsv")}
+    assert all(path.is_file() for path in SOURCE_ELSEWHERE.values())
+    assert figs - set(SOURCE_ELSEWHERE) == {p.stem for p in SOURCE.glob("*.tsv")}
     assert figs == {p.stem for p in cfg.FIGURES.glob("*.pdf")}
 
 
