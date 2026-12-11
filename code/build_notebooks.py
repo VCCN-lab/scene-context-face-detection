@@ -143,7 +143,7 @@ vectors would turn this into a quantile-quantile plot and break the pairing.""")
 
 
 panel_latency("facedetection", "fig1b_latency_face_detection.png",
-              step=20, resume=170, ylim=300)'''),
+              step=20, resume=170, ylim=370)'''),
     code('panel_latency("movingwindow", "fig1c_latency_moving_window.png", step=1000)'),
     md("""## d, e — per-image latency, preview against no preview
 
@@ -191,6 +191,8 @@ benchmark are both reported, so the compression is not read off an artefact.""")
     ax.set_xticks(minor, minor=True); ax.set_yticks(minor, minor=True)
     ax.set_xticklabels([], minor=True); ax.set_yticklabels([], minor=True)
     ax.tick_params(labelsize=P.FONT - 12)
+    # log axes cannot start at zero: mark the discontinuity on both axes
+    P.log_axes_break(ax)
     ax.set_xlabel("No-preview latency (ms, log scale)", fontsize=P.FONT - 8)
     ax.set_ylabel("Preview latency (ms, log scale)", fontsize=P.FONT - 8)
     P.title(ax, cfg.TASK_LABEL[task], fontsize=P.FONT - 6, pad=12)
